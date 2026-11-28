@@ -3,14 +3,10 @@ package handlers
 import (
 	"SPOTCIN/backend/internal/database"
 	"SPOTCIN/backend/internal/services"
-	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/minio/minio-go/v7"
 	"gorm.io/gorm"
@@ -52,10 +48,9 @@ func StreamSong(db *gorm.DB) http.HandlerFunc {
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
-		defer cancel()
-
-		obj, err := database.GarageClient.GetObject(ctx, database.GarageBucket, key, minio.GetObjectOptions{})
+		// Usa o contexto da requisição (sem timeout fixo): o stream dura enquanto
+		// o cliente estiver baixando e é cancelado quando ele desconecta
+		obj, err := database.GarageClient.GetObject(r.Context(), database.GarageBucket, key, minio.GetObjectOptions{})
 		if err != nil {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
@@ -73,15 +68,11 @@ func StreamSong(db *gorm.DB) http.HandlerFunc {
 			return
 		}
 
-		buf, err := io.ReadAll(obj)
-		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
-			return
-		}
-
 		w.Header().Set("Content-Type", mime)
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		http.ServeContent(w, r, key, info.LastModified, bytes.NewReader(buf))
+		// minio.Object implementa io.ReadSeeker: o ServeContent faz Seek até o
+		// início do Range e lê do Garage em streaming, sem carregar o arquivo na RAM
+		http.ServeContent(w, r, key, info.LastModified, obj)
 	}
 }
 
