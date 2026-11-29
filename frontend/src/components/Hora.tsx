@@ -13,11 +13,11 @@ function HoraAtual() {
   }, []);
 
   // 1. Formata a hora para mostrar na tela (ex: 22:19:05)
-  const horaFormatada = agora.toLocaleTimeString('pt-BR', {
+  /*const horaFormatada = agora.toLocaleTimeString('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-  });
+  });*/
 
   // 2. Pega apenas a hora como número (0 a 23) para checar o período do dia
   const horaNumero = agora.getHours()
@@ -36,9 +36,9 @@ function HoraAtual() {
   }
 
   return (
-    <div className='Texto'>
-      <h1 className='Titulo'>{titulo}</h1>
-      <h2 className='Sub'>{saudacao}</h2>
+    <div>
+      <h1 className="greeting">{titulo}</h1>
+      <h2 className="subtitle">{saudacao}</h2>
     </div>
 
   );
