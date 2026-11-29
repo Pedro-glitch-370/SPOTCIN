@@ -23,3 +23,8 @@ func (rw *responseWriter) Write(b []byte) (int, error) {
 	rw.bytes += n
 	return n, err
 }
+
+// Unwrap permite que http.ResponseController alcance o writer original (ex.: Flush)
+func (rw *responseWriter) Unwrap() http.ResponseWriter {
+	return rw.ResponseWriter
+}

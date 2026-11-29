@@ -5,9 +5,10 @@ import { ApiError, type Song } from "../types/song";
 interface Props {
   selectedId: string | null;
   onSelect: (song: Song) => void;
+  onLoaded?: (songs: Song[]) => void;
 }
 
-export function SongList({ selectedId, onSelect }: Props) {
+export function SongList({ selectedId, onSelect, onLoaded }: Props) {
   const [songs, setSongs] = useState<Song[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -18,7 +19,10 @@ export function SongList({ selectedId, onSelect }: Props) {
     api
       .listSongs()
       .then((s) => {
-        if (!cancelled) setSongs(s);
+        if (!cancelled) {
+          setSongs(s);
+          onLoaded?.(s);
+        }
       })
       .catch((e) => {
         if (!cancelled) {
@@ -33,7 +37,7 @@ export function SongList({ selectedId, onSelect }: Props) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [onLoaded]);
 
   if (loading) return <p className="muted">Carregando catálogo…</p>;
   if (error) return <p className="error">Catálogo: {error}</p>;

@@ -97,3 +97,93 @@
 }
 
 .warn { color: #f59e0b; font-size: 12px; margin: 8px 0; }
+
+/* carregando: sobreposto, sem empurrar o layout nem bloquear os botões */
+.player-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: inherit;
+  background: rgba(24, 24, 24, 0.72);
+  font-size: 12px;
+  color: #bbb;
+  pointer-events: none;
+}
+.player-loading-logo {
+  width: 64px;
+  height: auto;
+  animation: cin-fill 1.2s ease-in-out infinite alternate;
+}
+@keyframes cin-fill {
+  from { opacity: 0.15; filter: grayscale(1); }
+  to   { opacity: 1;    filter: grayscale(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-loading-logo { animation: none; opacity: 0.6; }
+}
+
+.controls-main { justify-content: center; }
+.controls-main .play-btn { min-width: 140px; }
+.controls-main .skip-btn {
+  width: 42px;
+  padding: 10px 0;
+  background: transparent;
+  border: 1px solid #333;
+  color: #ddd;
+  font-size: 16px;
+  line-height: 1;
+}
+.controls-main .skip-btn:hover:not(:disabled) { border-color: #3b82f6; color: #fff; }
+
+/* aviso de erro */
+.player-error {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.08);
+}
+.player-error-icon {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: #fff;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.player-error-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #ddd;
+}
+.player-error-body strong { color: #fff; }
+.player-error-body span { color: #aaa; }
+.player-error-actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.player-error-actions button {
+  background: #ef4444;
+  color: #fff;
+  border: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.player-error-actions button.secondary {
+  background: transparent;
+  border: 1px solid #555;
+  color: #ddd;
+}

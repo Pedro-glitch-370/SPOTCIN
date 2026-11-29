@@ -74,6 +74,20 @@ export const api = {
   listSongs: () => request<Song[]>("/api/songs"),
   getSong: (id: string) => request<Song>(`/api/songs/${id}`),
   streamUrl: (id: string) => `${BASE_URL}/api/stream/${id}`,
+
+  // pede 1 byte da faixa para descobrir por que o <audio> falhou
+  probeStream: async (id: string): Promise<number | "network"> => {
+    try {
+      const resp = await fetch(`${BASE_URL}/api/stream/${id}`, {
+        headers: { Range: "bytes=0-0" },
+        cache: "no-store",
+      });
+      resp.body?.cancel().catch(() => {});
+      return resp.status;
+    } catch {
+      return "network";
+    }
+  },
   
   // playback
   getPlayback: async (id: string): Promise<Playback | null> => {
@@ -85,10 +99,12 @@ export const api = {
     }
   },
 
-  putPlayback: (id: string, posicaoSeg: number) =>
+  // keepalive: termina mesmo se a aba for fechada
+  putPlayback: (id: string, posicaoSeg: number, keepalive = false) =>
     request<void>(`/api/playback/${id}`, {
       method: "PUT",
       body: JSON.stringify({ posicao_seg: posicaoSeg }),
+      keepalive,
     }),
 
   // health

@@ -1,7 +1,7 @@
 import HoraAtual from './components/Hora';
 import { Navbar } from './components/Navbar';
 import Cin from '../src/assets/Cin.png';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { clearToken, getToken } from "./services/api";
 import { HealthIndicator } from './components/HealthIndicator';
 import { SongList } from './components/SongList';
@@ -14,6 +14,10 @@ export function App() {
   const [authed, setAuthed] = useState<boolean>(!!getToken());
   const [selected, setSelected] = useState<Song | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [songs, setSongs] = useState<Song[]>([]);
+  // aberta pelas setas com a anterior tocando
+  const [autoPlay, setAutoPlay] = useState(false);
+  const handleLoaded = useCallback((s: Song[]) => setSongs(s), []);
 
   // qualquer 401 em qualquer chamada ativa o logout
   useEffect(() => {
@@ -28,6 +32,21 @@ export function App() {
 
   if (!authed) {
     return <AuthForm onAuth={() => setAuthed(true)} />;
+  }
+
+  const idx = selected ? songs.findIndex((s) => s.id === selected.id) : -1;
+  const prevSong = idx > 0 ? songs[idx - 1] : null;
+  const nextSong = idx >= 0 && idx < songs.length - 1 ? songs[idx + 1] : null;
+
+  function selectFromCatalog(song: Song) {
+    setAutoPlay(false);
+    setSelected(song);
+  }
+
+  function goTo(song: Song | null, wasPlaying: boolean) {
+    if (!song) return;
+    setAutoPlay(wasPlaying);
+    setSelected(song);
   }
 
   function handleLogout() {
@@ -52,7 +71,11 @@ export function App() {
 
           <section className="catalog-section">
             <h2>Catálogo</h2>
-            <SongList selectedId={selected?.id ?? null} onSelect={setSelected} />
+            <SongList
+              selectedId={selected?.id ?? null}
+              onSelect={selectFromCatalog}
+              onLoaded={handleLoaded}
+            />
           </section>
         </main>
 
@@ -63,6 +86,9 @@ export function App() {
               key={selected?.id}
               song={selected}
               onClose={() => setSelected(null)}
+              autoPlay={autoPlay}
+              onPrev={prevSong ? (playing) => goTo(prevSong, playing) : undefined}
+              onNext={nextSong ? (playing) => goTo(nextSong, playing) : undefined}
             />
           </section>
         </aside>

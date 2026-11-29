@@ -43,6 +43,12 @@ func StreamSong(db *gorm.DB) http.HandlerFunc {
 			return
 		}
 
+		// demonstração de faixa indisponível
+		if isUnavailableSim(key) {
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+
 		// rejeita chaves com ".."
 		if strings.Contains(key, "..") {
 			http.Error(w, "forbidden", http.StatusForbidden)
@@ -69,10 +75,20 @@ func StreamSong(db *gorm.DB) http.HandlerFunc {
 		}
 
 		w.Header().Set("Content-Type", mime)
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+
+		var out http.ResponseWriter = w
+		if isSimulatedSong(key) {
+			// sem cache, senão o navegador reaproveita os bytes e esconde a oscilação
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("X-Net-Sim", "unstable")
+			out = newUnstableWriter(w, r.Context(), isStartRequest(r))
+		} else {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+
 		// minio.Object implementa io.ReadSeeker: o ServeContent faz Seek até o
 		// início do Range e lê do Garage em streaming, sem carregar o arquivo na RAM
-		http.ServeContent(w, r, key, info.LastModified, obj)
+		http.ServeContent(out, r, key, info.LastModified, obj)
 	}
 }
 
