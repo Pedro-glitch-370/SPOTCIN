@@ -38,12 +38,21 @@ cp deploy/.env.example backend/.env
 | `GARAGE_BUCKET` | `spotcin-audio` | Bucket dos áudios |
 | `AUDIO_DIR` | `devseed/audio` | Pasta local de onde os áudios são lidos |
 
-### 3. Subir a infraestrutura (PostgreSQL, Redis e Garage)
+### 3A. Subir a infraestrutura (PostgreSQL, Redis e Garage) em ambiente de produção
+```bash
+cd deploy
+docker compose up -d --build
+```
+Após isso, acessar [http://localhost:3000](http://localhost:3000) e explorar a aplicação. Os passos abaixo restantes são referentes apenas ao sistema em ambiente de desenvolvimento.
+
+### 3B. Subir a infraestrutura (PostgreSQL, Redis e Garage) em ambiente de desenvolvimento
 ```bash
 cd deploy
 docker compose up -d
 cd ..
 ```
+
+Após isso, seguem os passos abaixo.
 
 ### 4. Iniciar o servidor (porta 8080)
 ```bash
@@ -278,6 +287,11 @@ cd SPOTCIN
 O script dispara 4 clientes em paralelo (2 por música, com -user e drops distintos). Os logs do servidor mostram que eles possuem request_id distintos, status:206, range diferentes e durações sobrepostas.
 
 **OBS**: O cliente ainda não toca áudio de verdade. Ele apenas simula a reprodução consumindo do buffer conforme a taxa do bit rate real junto com um jitter. O objetivo foi tornar o buffer e os requisitos da entrega observáveis no terminal, pois o produto final usará <audio> no frontend.
+
+## Entrega 3
+Para fins de visualização do buffer, foi adicionado uma barra cinza abaixo da barra de progresso do áudio, que representa o carregamento do buffer até seu nível máximo. O buffer é carregado em tempo real e, portanto, a barra cresce com o tempo até atingir o máximo, mas sempre à frente da posição atual de reprodução.
+
+Para testar a aplicação sob um contexto de oscilação de rede (conexão lenta), selecione a música "One Winged Angel" e observe o buffer demorar mais para carregar e carregar somente de tempo em tempo. Além disso, foi adicionada a música "Dance Of Illusions" propositalmente como indisponível, para mostrar a mensagem de erro e de indisponibilidade de uma faixa.
 
 ## Framework de Streaming
 Foram consideradas duas opções sugeridas: HTTP Streaming e WebSockets.
