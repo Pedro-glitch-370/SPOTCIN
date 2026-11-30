@@ -9,6 +9,8 @@ import (
 	"github.com/tcolgate/mp3"
 )
 
+// Esse service é pra pegar a duração das músicas
+
 // extractDuration retorna a duração em segundos pra MP3 e WAV
 // Pra outros formatos, retorna 0, mas não bloqueia o scaner
 func extractDuration(path, mime string) (int, error) {
@@ -30,11 +32,12 @@ func durationMP3(path string) (int, error) {
 	}
 	defer f.Close()
 
-	d := mp3.NewDecoder(f)
+	d := mp3.NewDecoder(f) // lê o arquivo frame por frame
 	var frame mp3.Frame
 	skipped := 0
 	total := 0.0
 
+	// soma os segundos até chegar em io.EOF (fim de arquivo)
 	for {
 		if err := d.Decode(&frame, &skipped); err != nil {
 			if err == io.EOF {
@@ -42,7 +45,7 @@ func durationMP3(path string) (int, error) {
 			}
 			return 0, err
 		}
-		total += frame.Duration().Seconds()
+		total += frame.Duration().Seconds() // pra cada frame, soma os segundos
 	}
 
 	return int(total), nil
@@ -56,7 +59,7 @@ func durationWAV(path string) (int, error) {
 	}
 	defer f.Close()
 
-	d, err := riff.Duration(f)
+	d, err := riff.Duration(f) // lê o cabeçalho e calcula direto a duração
 	if err != nil {
 		return 0, fmt.Errorf("riff duration: %w", err)
 	}

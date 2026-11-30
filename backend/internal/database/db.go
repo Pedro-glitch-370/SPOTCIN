@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// abre a conexão com o PostgreSQL (se tiver setado. se não, abre SQLite) e roda o AutoMigrate.
+// abre a conexão com o PostgreSQL e faz o AutoMigrate
 func Open() (*gorm.DB, error) {
 	var (
 		db  *gorm.DB

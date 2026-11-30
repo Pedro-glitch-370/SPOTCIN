@@ -16,8 +16,9 @@ import (
 	"gorm.io/gorm"
 )
 
-// AudioDir é o diretório local de áudio (que é temporário, vamos tirar depois).
-var AudioDir string
+// Esse service é pra atualizar o catálogo
+
+var AudioDir string // diretório local de áudio, que é devseed/audio
 
 func init() {
 	dir := os.Getenv("AUDIO_DIR")
@@ -31,29 +32,29 @@ func init() {
 	AudioDir = abs
 }
 
-// Sincroniza AudioDir com o DB: insere novos, atualiza
-// mudados e remove registros de arquivos que sumiram do disco
+// Sincroniza o AudioDir com o postgre, inserando só um áudio que é novo ou atualizando o que mudou
 func ScanDatabase(db *gorm.DB) error {
 	entries, err := os.ReadDir(AudioDir)
 	if err != nil {
 		return fmt.Errorf("lendo %s: %w", AudioDir, err)
 	}
 
-	// present guarda os nomes de áudio que existem no disco, pra depois
-	// sabermos o que sobrou no DB sem arquivo correspondente
+	// present guarda os nomes dos áudios que tão no disco
+	// o código vai varrer os áudios de AudioDir
 	present := make(map[string]bool, len(entries))
 	for _, entry := range entries {
 		if entry.IsDir() || !isAudioExtension(entry.Name()) {
 			continue
 		}
 		present[entry.Name()] = true
-
+		
+		// syncSong é chamado pra cada áudio pra detectar seu mimetype, pegar sua duração e botar no postgre
 		if err := syncSong(db, entry); err != nil {
 			log.Printf("%s: %v", entry.Name(), err)
 		}
 	}
 
-	// remove do DB o que não está mais no disco
+	// remove do postgre os áudios que não tão mais no disco
 	if err := removeOrphans(db, present); err != nil {
 		return fmt.Errorf("removendo órfãos: %w", err)
 	}
@@ -66,24 +67,24 @@ func syncSong(db *gorm.DB, entry os.DirEntry) error {
 	relPath := entry.Name()
 	absPath := filepath.Join(AudioDir, relPath)
 
-	mime, err := detectAudioType(absPath)
+	mime, err := detectAudioType(absPath) // detecta o mimetype do áudio
 	if err != nil {
 		return err
 	}
 
-	info, err := entry.Info()
+	info, err := entry.Info() // pra pegar info.Size() e info.ModTime()
 	if err != nil {
 		return err
 	}
 
-	duration, err := extractDuration(absPath, mime)
+	duration, err := extractDuration(absPath, mime) // pega a duração do áudio
 	if err != nil {
 		log.Printf("duração de %s: %v (seguindo com 0)", relPath, err)
 		duration = 0
 	}
 
 	var existing models.Song
-	err = db.Where("path = ?", relPath).First(&existing).Error
+	err = db.Where("path = ?", relPath).First(&existing).Error // checa se o áudio já tá no postgre
 
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
@@ -143,8 +144,7 @@ func isAudioExtension(name string) bool {
 	return false
 }
 
-// Lê os primeiros bytes do arquivo e retorna o MIME
-// type de áudio detectado, já normalizado
+// Lê os primeiros bytes do arquivo e retorna o mimetype
 func detectAudioType(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -172,8 +172,7 @@ func detectAudioType(path string) (string, error) {
 	return normalizeMime(kind.MIME.Value), nil
 }
 
-// normalizeMime converte MIMEs legados com prefixo "x-" pro padrão
-// atual (ex: audio/x-wav -> audio/wav)
+// Converte MIMEs legados com prefixo "x-" pro padrão atual (ex: audio/x-wav -> audio/wav)
 func normalizeMime(m string) string {
 	switch m {
 	case "audio/x-wav":

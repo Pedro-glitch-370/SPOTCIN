@@ -8,10 +8,13 @@ import (
 	"gorm.io/gorm"
 )
 
+// Esse service é pra ler o catálogo
+
 // ErrSongNotFound é retornado quando o ID não existe no DB
 var ErrSongNotFound = errors.New("música não encontrada")
 
-// GetAllSongs lista todas as músicas indexadas.
+// GetAllSongs lista todas as músicas indexadas
+// É essa função que GET /api/songs usa
 func GetAllSongs(db *gorm.DB) ([]models.Song, error) {
 	var songs []models.Song
 	if err := db.Find(&songs).Error; err != nil {
@@ -20,8 +23,7 @@ func GetAllSongs(db *gorm.DB) ([]models.Song, error) {
 	return songs, nil
 }
 
-// GetSongPath retorna o caminho absoluto e o MIME type do ID informado
-// O path no DB é relativo; aqui montamos o absoluto com AudioDir
+// GetSongPath busca um áudio pelo ID e retorna o nome do objeto no bucket no Garage e o mimetype dele
 func GetSongPath(db *gorm.DB, id string) (absPath, mime string, err error) {
 	var song models.Song
 	if err := db.First(&song, "id = ?", id).Error; err != nil {
@@ -33,8 +35,9 @@ func GetSongPath(db *gorm.DB, id string) (absPath, mime string, err error) {
 	return song.Path, song.MimeType, nil
 }
 
-// GetSongByID retorna os metadados de uma faixa pelo ID
+// GetSongByID busca um áudio pelo ID e retorna tudo do áudio (metadados)
 // Se não existir, retorna ErrSongNotFound
+// É essa função que o GET /api/songs/{id} usa
 func GetSongByID(db *gorm.DB, id string) (*models.Song, error) {
 	var song models.Song
 	if err := db.First(&song, "id = ?", id).Error; err != nil {
