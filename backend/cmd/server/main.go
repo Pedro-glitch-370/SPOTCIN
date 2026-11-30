@@ -41,6 +41,8 @@ func main() {
 
 	addr := ":8080"
 	log.Printf("Servidor rodando em http://localhost%s", addr)
+	// o ListenAndServe cria um socket TCP que fica em listening na porta 8080 preparado pra receber conexões
+	// os sockets são criados a cada novo cliente que se conecta
 	if err := http.ListenAndServe(addr, routes.Setup(db)); err != nil {
 		log.Fatal(err)
 	}

@@ -2,7 +2,9 @@ package middleware
 
 import "net/http"
 
-// para capturar status code e quantidade de bytes escritos
+// Ordem no routes: CORS -> RequestID -> Logging -> Requisiçõs http
+
+// Não é um middleware em si, é um wrapper do http.ResponseWriter pra pegar o status code e quantidade de bytes escritos
 type responseWriter struct {
 	http.ResponseWriter
 	status int
