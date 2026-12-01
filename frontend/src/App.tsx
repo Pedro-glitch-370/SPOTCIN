@@ -15,6 +15,7 @@ export function App() {
   const [selected, setSelected] = useState<Song | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [songs, setSongs] = useState<Song[]>([]);
+  const [query, setQuery] = useState("");
   // aberta pelas setas com a anterior tocando
   const [autoPlay, setAutoPlay] = useState(false);
   const handleLoaded = useCallback((s: Song[]) => setSongs(s), []);
@@ -51,13 +52,14 @@ export function App() {
 
   function handleLogout() {
     clearToken();
+    setQuery("");
     setAuthed(false);
     setSelected(null);
   }
 
   return (
     <div className="app">
-      <Navbar onLogout={handleLogout} />
+      <Navbar onLogout={handleLogout} query={query} onQueryChange={setQuery} />
       
       <article className="painel">
 
@@ -75,6 +77,7 @@ export function App() {
               selectedId={selected?.id ?? null}
               onSelect={selectFromCatalog}
               onLoaded={handleLoaded}
+              query={query}
             />
           </section>
         </main>

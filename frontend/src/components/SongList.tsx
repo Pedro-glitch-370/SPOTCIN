@@ -7,9 +7,15 @@ interface Props {
   selectedId: string | null;
   onSelect: (song: Song) => void;
   onLoaded?: (songs: Song[]) => void;
+  query?: string;
 }
 
-export function SongList({ selectedId, onSelect, onLoaded }: Props) {
+// minúsculas e sem acentos, para a busca ignorar os dois
+function normalize(text: string): string {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+export function SongList({ selectedId, onSelect, onLoaded, query = "" }: Props) {
   const [songs, setSongs] = useState<Song[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,9 +50,15 @@ export function SongList({ selectedId, onSelect, onLoaded }: Props) {
   if (error) return <p className="error">Catálogo: {error}</p>;
   if (songs.length === 0) return <p className="muted">Catálogo vazio.</p>;
 
+  const q = normalize(query);
+  const visible = q ? songs.filter((s) => normalize(s.title).includes(q)) : songs;
+  if (visible.length === 0) {
+    return <p className="muted">Nenhuma faixa encontrada para “{query.trim()}”.</p>;
+  }
+
   return (
     <div className="song-grid">
-      {songs.map((s) => (
+      {visible.map((s) => (
         <div
           key={s.id}
           className={`song-card ${s.id === selectedId ? "selected" : ""}`}
