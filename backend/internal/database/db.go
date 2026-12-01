@@ -26,7 +26,9 @@ func Open() (*gorm.DB, error) {
 		return nil, errors.New("DATABASE_URL não definida")
 	}
 
-	if err := db.AutoMigrate(&models.Song{}, &models.User{}); err != nil {
+	if err := WithAdvisoryLock(db, 1001, func() error {
+		return db.AutoMigrate(&models.Song{})
+	}); err != nil {
 		return nil, err
 	}
 
