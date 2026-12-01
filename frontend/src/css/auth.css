@@ -99,12 +99,12 @@ p{font-family: "poppins", sans-serif; margin-top: 30px;}
 
 
 .auth-welcome {
-  flex: 1;                      /* Ocupa todo o espaço restante à direita do painel */
+  flex: 1;                    
   display: flex;
   flex-direction: column;
-  justify-content: center;      /* Centraliza o texto verticalmente na tela */
-  align-items: flex-start;      /* Alinha o texto à esquerda (ou use center para centralizar) */
-  padding: 0 8%;                /* Dá um respiro elegante nas laterais */
+  justify-content: center;      
+  align-items: flex-start;      
+  padding: 0 8%;               
   color: #ffffff;
   font-family: 'Poppins', sans-serif;
 }
@@ -115,7 +115,7 @@ p{font-family: "poppins", sans-serif; margin-top: 30px;}
   line-height: 1.15;
   max-width: 520px;
   margin: 0 0 16px 0;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75); /* Garante leitura sobre a imagem */
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75); 
 }
 
 .auth-welcome p {
@@ -128,14 +128,31 @@ p{font-family: "poppins", sans-serif; margin-top: 30px;}
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
 }
 
-/* Esconde a mensagem lateral em telas pequenas (celulares) */
-@media (max-width: 768px) {
+@media (max-width: 795px) {
   .auth-welcome {
     display: none;
   }
 
   .auth-card {
+    width: 100%;
     max-width: 100%;
+    min-width: 0;
     border-radius: 0;
+    box-sizing: border-box;
+    flex-direction: column; 
+  }
+
+  .auth-card form,
+  .auth-card label,
+  .auth-card input{
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .auth-card button[type="submit"] {
+    width: 50%;
   }
 }

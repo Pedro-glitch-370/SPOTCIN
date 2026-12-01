@@ -13,7 +13,7 @@ nav {
 
 .nav_bar {
     display: flex;
-    align-items: center; /* Centraliza verticalmente os blocos de botões */
+    align-items: center;
     gap: 200px; 
     font-family: 'Poppins', sans-serif;
 }
@@ -21,7 +21,7 @@ nav {
 
 .botoes_nav {
     display: flex;
-    align-items: center; /* Garante que os links fiquem alinhados no meio */
+    align-items: center;
     gap: 80px; 
 }
 
@@ -52,7 +52,7 @@ nav a, nav p {
 
 nav .Login{
     transition: 0.2s;
-    border-bottom: 2px solid transparent; /* Evita que o elemento pule ao ganhar borda */
+    border-bottom: 2px solid transparent;
     transition: scale 0.3s ease, border-color 0.3s ease;
 }
 
@@ -90,7 +90,6 @@ input{
     
 }
 
-/* Responsividade da Navbar */
 @media (max-width: 900px) {
     nav {
         padding: 15px 20px;

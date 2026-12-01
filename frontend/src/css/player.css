@@ -118,7 +118,7 @@
 
 .warn { color: #f59e0b; font-size: 12px; margin: 8px 0; }
 
-/* carregando: sobreposto, sem empurrar o layout nem bloquear os botões */
+
 .player-loading {
   position: absolute;
   inset: 0;
