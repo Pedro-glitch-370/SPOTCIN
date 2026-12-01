@@ -177,6 +177,12 @@ func (c *controle) parar() {
 
 func lerComandos(c *controle, api *APIClient, sair func()) {
 	sc := bufio.NewScanner(os.Stdin)
+	defer func() {
+		if err := sc.Err(); err != nil {
+			log.Printf("stdin: %v", err)
+		}
+	}()
+
 	for sc.Scan() {
 		campos := strings.Fields(strings.ToLower(sc.Text()))
 		if len(campos) == 0 {

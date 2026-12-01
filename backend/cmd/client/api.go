@@ -38,7 +38,7 @@ func NewAPIClient(baseURL, userID string) *APIClient {
 	return &APIClient{
 		BaseURL: baseURL,
 		UserID:  userID,
-		HTTP:    &http.Client{Timeout: 30 * time.Second}, //PONTODEATENCAO
+		HTTP:    &http.Client{Timeout: 30 * time.Second},
 	}
 }
 

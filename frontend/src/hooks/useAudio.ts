@@ -32,9 +32,9 @@ export function useAudio(src: string | null) {
 
   // cria o <audio> uma vez só
   useEffect(() => {
-    const el = new Audio();
-    el.preload = "auto";
-    audioRef.current = el;
+    const el = new Audio(); // cria o elemento fora do DOM
+    el.preload = "auto"; // avisa ao navegador que o arquivo todo deve ser baixado assim que tiver a URL
+    audioRef.current = el; // audio é guardado em audioRef, um objeto mutável com valor que persiste entre renderizações
 
     const onTime = () => {
       // fim do trecho baixado que contém o ponto atual (após um seek pode não haver)
@@ -72,6 +72,8 @@ export function useAudio(src: string | null) {
       setState((s) => ({ ...s, error: kind, loading: false, playing: false }));
     };
 
+    // estados que o <audio> do navegador emite quando algo acontece com ele
+    // aí o hook manda pra interface refletir o que tá acontecendo na hora
     el.addEventListener("timeupdate", onTime);
     el.addEventListener("progress", onTime);
     el.addEventListener("play", onPlay);
@@ -99,7 +101,7 @@ export function useAudio(src: string | null) {
     };
   }, []);
 
-  // troca de faixa (sempre carrega do zero)
+  // troca de faixa (sempre começa do zero, quem pula é o Player via seek)
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
@@ -108,7 +110,7 @@ export function useAudio(src: string | null) {
     el.pause(); // para parar o áudio anterior, caso o usuário não dê pausa
     el.removeAttribute("src"); // descarregar o áudio antigo
     el.load();
-    setState(INITIAL);
+    setState(INITIAL); // reseta o estado
 
     if (!src) {
       return;
