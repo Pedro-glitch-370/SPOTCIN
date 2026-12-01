@@ -36,7 +36,9 @@ cp deploy/.env.example backend/.env
 | `GARAGE_ACCESS_KEY` | `minioadmin` | Chave de acesso do Garage |
 | `GARAGE_SECRET_KEY` | `minioadminminioadmin` | Chave secreta do Garage |
 | `GARAGE_BUCKET` | `spotcin-audio` | Bucket dos áudios |
-| `AUDIO_DIR` | `devseed/audio` | Pasta local de onde os áudios são lidos |
+| `AUDIO_DIR` | `devseed/audio` | Pasta local de onde os áudios são importados para o Garage |
+| `COVER_DIR` | `devseed/covers` | Pasta local de onde as capas são importadas para o Garage |
+| `SCAN_INTERVAL` | `1m` | De quanto em quanto tempo o catálogo é atualizado a partir do Garage (`0` desliga) |
 
 ### 3A. Subir a infraestrutura (PostgreSQL, Redis e Garage) completa
 Para criar uma réplica do backend:
@@ -48,6 +50,19 @@ Para criar `n` réplicas do backend:
 ```bash
 cd deploy
 docker compose up -d --scale backend=<n>
+```
+
+O serviço `seed` roda uma vez antes das réplicas: ele importa os áudios e capas de `backend/devseed` para o Garage e termina. As réplicas do backend não precisam da pasta: o catálogo é montado a partir do bucket.
+
+Para adicionar uma música, coloque o áudio em `backend/devseed/audio` (e a capa, com o mesmo nome, em `backend/devseed/covers`) e rode:
+```bash
+docker compose run --rm seed
+```
+Ela aparece no catálogo em até `SCAN_INTERVAL`, sem reiniciar o backend.
+
+Para remover uma música, apague o arquivo de `backend/devseed/audio` e rode:
+```bash
+docker compose exec backend /app/server remove "Nome da música.mp3"
 ```
 
 Após isso, acessar [http://localhost:3000](http://localhost:3000) e explorar a aplicação. Os passos abaixo restantes são referentes apenas ao sistema em ambiente de desenvolvimento.

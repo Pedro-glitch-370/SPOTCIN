@@ -1,27 +1,32 @@
 package services
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"log"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 
+	"SPOTCIN/backend/internal/database"
 	"SPOTCIN/backend/internal/models"
 
 	"github.com/google/uuid"
 	"github.com/h2non/filetype"
+	"github.com/minio/minio-go/v7"
 	"gorm.io/gorm"
 )
 
-// Esse service é pra atualizar o catálogo
+// Esse service é pra atualizar o catálogo a partir do bucket do Garage,
+// que é a fonte da verdade: nenhuma réplica precisa ter os áudios no disco
 
-var AudioDir string // diretório local de áudio, que é devseed/audio
-
-// CoverDir guarda as capas, com o mesmo nome do áudio (ex: "Sky Tower.jpg")
+// Pastas locais de onde o SeedGarage importa áudios e capas (só se existirem)
+var AudioDir string
 var CoverDir string
 
 func init() {
@@ -41,42 +46,69 @@ func absDir(env, def string) string {
 	return abs
 }
 
-var coverExts = []string{".jpg", ".jpeg", ".png", ".webp", ".svg"}
+// as capas ficam no bucket em covers/, com o mesmo nome do áudio (ex: "covers/Sky Tower.jpg")
+const coverPrefix = "covers/"
+
+// metadado do objeto com a duração em segundos, gravado no upload
+const durationMeta = "Duration"
+
+// CoverKey devolve a chave da capa no bucket
+func CoverKey(name string) string { return coverPrefix + name }
+
+func isCoverExtension(name string) bool {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".jpg", ".jpeg", ".png", ".webp", ".svg":
+		return true
+	}
+	return false
+}
+
+func baseName(name string) string {
+	name = path.Base(name)
+	return strings.TrimSuffix(name, filepath.Ext(name))
+}
 
 // coverURL devolve a URL da capa da faixa, ou "" se não houver
-func coverURL(audioName string) string {
-	base := strings.TrimSuffix(audioName, filepath.Ext(audioName))
-	for _, ext := range coverExts {
-		if _, err := os.Stat(filepath.Join(CoverDir, base+ext)); err == nil {
-			return "/api/covers/" + url.PathEscape(base+ext)
-		}
+func coverURL(covers map[string]string, audioKey string) string {
+	if name, ok := covers[baseName(audioKey)]; ok {
+		return "/api/covers/" + url.PathEscape(name)
 	}
 	return ""
 }
 
-// Sincroniza o AudioDir com o postgre, inserando só um áudio que é novo ou atualizando o que mudou
+// Sincroniza o bucket com o postgre: insere áudio novo, atualiza o que mudou
+// e remove do catálogo o que não está mais no bucket
 func ScanDatabase(db *gorm.DB) error {
-	entries, err := os.ReadDir(AudioDir)
-	if err != nil {
-		return fmt.Errorf("lendo %s: %w", AudioDir, err)
+	ctx := context.Background()
+
+	// separa os áudios das capas numa única listagem do bucket
+	var audios []minio.ObjectInfo
+	covers := map[string]string{} // nome sem extensão -> arquivo da capa
+	for obj := range database.GarageClient.ListObjects(ctx, database.GarageBucket, minio.ListObjectsOptions{Recursive: true}) {
+		if obj.Err != nil {
+			// sem a lista completa não dá pra saber o que é órfão: não mexe no catálogo
+			return fmt.Errorf("listando o bucket: %w", obj.Err)
+		}
+		switch {
+		case strings.HasPrefix(obj.Key, coverPrefix):
+			name := strings.TrimPrefix(obj.Key, coverPrefix)
+			if isCoverExtension(name) {
+				covers[baseName(name)] = name
+			}
+		case isAudioExtension(obj.Key):
+			audios = append(audios, obj)
+		}
 	}
 
-	// present guarda os nomes dos áudios que tão no disco
-	// o código vai varrer os áudios de AudioDir
-	present := make(map[string]bool, len(entries))
-	for _, entry := range entries {
-		if entry.IsDir() || !isAudioExtension(entry.Name()) {
-			continue
-		}
-		present[entry.Name()] = true
-		
-		// syncSong é chamado pra cada áudio pra detectar seu mimetype, pegar sua duração e botar no postgre
-		if err := syncSong(db, entry); err != nil {
-			log.Printf("%s: %v", entry.Name(), err)
+	present := make(map[string]bool, len(audios))
+	for _, obj := range audios {
+		present[obj.Key] = true
+		if err := syncSong(ctx, db, obj, coverURL(covers, obj.Key)); err != nil {
+			log.Printf("%s: %v", obj.Key, err)
 		}
 	}
 
-	// remove do postgre os áudios que não tão mais no disco
+	// remove do postgre os áudios que não tão mais no bucket
 	if err := removeOrphans(db, present); err != nil {
 		return fmt.Errorf("removendo órfãos: %w", err)
 	}
@@ -85,40 +117,23 @@ func ScanDatabase(db *gorm.DB) error {
 }
 
 // syncSong insere ou atualiza uma única música no DB
-func syncSong(db *gorm.DB, entry os.DirEntry) error {
-	relPath := entry.Name()
-	absPath := filepath.Join(AudioDir, relPath)
-
-	mime, err := detectAudioType(absPath) // detecta o mimetype do áudio
-	if err != nil {
-		return err
-	}
-
-	info, err := entry.Info() // pra pegar info.Size() e info.ModTime()
-	if err != nil {
-		return err
-	}
-
-	duration, err := extractDuration(absPath, mime) // pega a duração do áudio
-	if err != nil {
-		log.Printf("duração de %s: %v (seguindo com 0)", relPath, err)
-		duration = 0
-	}
-
-	image := coverURL(relPath)
-
+func syncSong(ctx context.Context, db *gorm.DB, obj minio.ObjectInfo, image string) error {
 	var existing models.Song
-	err = db.Where("path = ?", relPath).First(&existing).Error // checa se o áudio já tá no postgre
+	err := db.Where("path = ?", obj.Key).First(&existing).Error // checa se o áudio já tá no postgre
 
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
+		mime, duration, err := objectAudioInfo(ctx, obj.Key)
+		if err != nil {
+			return err
+		}
 		return db.Create(&models.Song{
 			ID:       uuid.NewString(),
-			Path:     relPath,
-			Title:    humanizeName(relPath),
+			Path:     obj.Key,
+			Title:    humanizeName(obj.Key),
 			ImageURL: image,
-			Size:     info.Size(),
-			ModTime:  info.ModTime(),
+			Size:     obj.Size,
+			ModTime:  obj.LastModified,
 			MimeType: mime,
 			Duration: duration,
 		}).Error
@@ -126,10 +141,14 @@ func syncSong(db *gorm.DB, entry os.DirEntry) error {
 	case err != nil:
 		return err
 
-	case existing.Size != info.Size() || !existing.ModTime.Equal(info.ModTime()):
-		// arquivo mudou no disco, atualiza metadados.
-		existing.Size = info.Size()
-		existing.ModTime = info.ModTime()
+	case existing.Size != obj.Size || !existing.ModTime.Equal(obj.LastModified):
+		// objeto mudou no bucket, atualiza metadados
+		mime, duration, err := objectAudioInfo(ctx, obj.Key)
+		if err != nil {
+			return err
+		}
+		existing.Size = obj.Size
+		existing.ModTime = obj.LastModified
 		existing.MimeType = mime
 		existing.Duration = duration
 		existing.ImageURL = image
@@ -143,6 +162,53 @@ func syncSong(db *gorm.DB, entry os.DirEntry) error {
 	default:
 		return nil
 	}
+}
+
+// objectAudioInfo pega o mimetype e a duração de um áudio do bucket.
+// Usa os metadados gravados no upload; se faltarem (objeto enviado por fora
+// do seed), lê o próprio áudio do Garage
+func objectAudioInfo(ctx context.Context, key string) (mime string, duration int, err error) {
+	info, err := database.GarageClient.StatObject(ctx, database.GarageBucket, key, minio.StatObjectOptions{})
+	if err != nil {
+		return "", 0, err
+	}
+	mime = normalizeMime(info.ContentType)
+	if v := userMeta(info.UserMetadata, durationMeta); v != "" && strings.HasPrefix(mime, "audio/") {
+		if d, err := strconv.Atoi(v); err == nil {
+			return mime, d, nil
+		}
+	}
+
+	obj, err := database.GarageClient.GetObject(ctx, database.GarageBucket, key, minio.GetObjectOptions{})
+	if err != nil {
+		return "", 0, err
+	}
+	defer obj.Close()
+
+	if !strings.HasPrefix(mime, "audio/") {
+		if mime, err = detectAudioType(obj); err != nil {
+			return "", 0, err
+		}
+		if _, err := obj.Seek(0, io.SeekStart); err != nil {
+			return "", 0, err
+		}
+	}
+	duration, err = extractDuration(obj, mime)
+	if err != nil {
+		log.Printf("duração de %s: %v (seguindo com 0)", key, err)
+		duration = 0
+	}
+	return mime, duration, nil
+}
+
+// userMeta busca um metadado sem diferenciar maiúsculas
+func userMeta(m map[string]string, key string) string {
+	for k, v := range m {
+		if strings.EqualFold(k, key) {
+			return v
+		}
+	}
+	return ""
 }
 
 // Apaga do DB as músicas cujo path não está em present
@@ -175,18 +241,12 @@ func isAudioExtension(name string) bool {
 	return false
 }
 
-// Lê os primeiros bytes do arquivo e retorna o mimetype
-func detectAudioType(path string) (string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-
+// Lê os primeiros bytes do áudio e retorna o mimetype
+func detectAudioType(r io.Reader) (string, error) {
 	// 261 bytes é o máximo que a lib filetype precisa pro header
 	head := make([]byte, 261)
-	n, err := f.Read(head)
-	if err != nil && !errors.Is(err, io.EOF) {
+	n, err := io.ReadFull(r, head)
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return "", err
 	}
 
@@ -218,7 +278,8 @@ func normalizeMime(m string) string {
 
 // Transforma o nome do arquivo num título legível:
 // remove a extensão, troca "_" e "-" por espaço e capitaliza cada palavra
-func humanizeName(filename string) string {
+func humanizeName(key string) string {
+	filename := path.Base(key)
 	base := strings.TrimSuffix(filename, filepath.Ext(filename))
 	if base == "" {
 		return base

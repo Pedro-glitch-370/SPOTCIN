@@ -3,7 +3,6 @@ package services
 import (
 	"fmt"
 	"io"
-	"os"
 
 	"github.com/go-audio/riff"
 	"github.com/tcolgate/mp3"
@@ -13,26 +12,20 @@ import (
 
 // extractDuration retorna a duração em segundos pra MP3 e WAV
 // Pra outros formatos, retorna 0, mas não bloqueia o scaner
-func extractDuration(path, mime string) (int, error) {
+func extractDuration(r io.Reader, mime string) (int, error) {
 	switch mime {
 	case "audio/mpeg":
-		return durationMP3(path)
+		return durationMP3(r)
 	case "audio/wav":
-		return durationWAV(path)
+		return durationWAV(r)
 	default:
 		return 0, nil
 	}
 }
 
 // durationMP3 soma a duração de cada frame do MP3
-func durationMP3(path string) (int, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return 0, err
-	}
-	defer f.Close()
-
-	d := mp3.NewDecoder(f) // lê o arquivo frame por frame
+func durationMP3(r io.Reader) (int, error) {
+	d := mp3.NewDecoder(r) // lê o arquivo frame por frame
 	var frame mp3.Frame
 	skipped := 0
 	total := 0.0
@@ -52,14 +45,8 @@ func durationMP3(path string) (int, error) {
 }
 
 // durationWAV lê o header RIFF/WAV e calcula a duração
-func durationWAV(path string) (int, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return 0, err
-	}
-	defer f.Close()
-
-	d, err := riff.Duration(f) // lê o cabeçalho e calcula direto a duração
+func durationWAV(r io.Reader) (int, error) {
+	d, err := riff.Duration(r) // lê o cabeçalho e calcula direto a duração
 	if err != nil {
 		return 0, fmt.Errorf("riff duration: %w", err)
 	}
