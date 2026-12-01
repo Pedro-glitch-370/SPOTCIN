@@ -38,14 +38,21 @@ cp deploy/.env.example backend/.env
 | `GARAGE_BUCKET` | `spotcin-audio` | Bucket dos áudios |
 | `AUDIO_DIR` | `devseed/audio` | Pasta local de onde os áudios são lidos |
 
-### 3A. Subir a infraestrutura (PostgreSQL, Redis e Garage) em ambiente de produção
+### 3A. Subir a infraestrutura (PostgreSQL, Redis e Garage) completa
+Para criar uma réplica do backend:
 ```bash
 cd deploy
 docker compose up -d --build
 ```
+Para criar `n` réplicas do backend:
+```bash
+cd deploy
+docker compose up -d --scale backend=<n>
+```
+
 Após isso, acessar [http://localhost:3000](http://localhost:3000) e explorar a aplicação. Os passos abaixo restantes são referentes apenas ao sistema em ambiente de desenvolvimento.
 
-### 3B. Subir a infraestrutura (PostgreSQL, Redis e Garage) em ambiente de desenvolvimento
+### 3B. Subir a infraestrutura (PostgreSQL, Redis e Garage)
 ```bash
 cd deploy
 docker compose up -d

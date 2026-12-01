@@ -7,11 +7,13 @@ import (
 	"github.com/google/uuid"
 )
 
+// Ordem no routes: CORS -> RequestID -> Logging -> Requisiçõs http
+
 type ctxKey string
 
 const requestIDKey ctxKey = "request_id"
 
-// RequestID gera um X-Request-ID e injeta no context
+// RequestID gera um X-Request-ID pra cada requisição e injeta no context
 func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get("X-Request-ID")

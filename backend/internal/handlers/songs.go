@@ -12,10 +12,12 @@ import (
 	"gorm.io/gorm"
 )
 
+// Handler pra catálogo e streaming
+
 // ListSongs responde com a lista de músicas em JSON.
 func ListSongs(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		songs, err := services.GetAllSongs(db)
+		songs, err := services.GetAllSongs(db) // chama o service que retorna todos os áudios
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -31,9 +33,9 @@ func ListSongs(db *gorm.DB) http.HandlerFunc {
 // ServeContent cuida de Range (206 e 416).
 func StreamSong(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id := r.PathValue("id")
+		id := r.PathValue("id") // pega o id de /api/stream/{id}
 
-		key, mime, err := services.GetSongPath(db, id)
+		key, mime, err := services.GetSongPath(db, id) // busca a chave/nome e o mimetype no postgre
 		if err != nil {
 			if errors.Is(err, services.ErrSongNotFound) {
 				http.Error(w, "not found", http.StatusNotFound)
@@ -57,11 +59,12 @@ func StreamSong(db *gorm.DB) http.HandlerFunc {
 		// Usa o contexto da requisição (sem timeout fixo): o stream dura enquanto
 		// o cliente estiver baixando e é cancelado quando ele desconecta
 		obj, err := database.GarageClient.GetObject(r.Context(), database.GarageBucket, key, minio.GetObjectOptions{})
+		// o obj aqui é um *minio.Object que implementa io.ReadSeeker, que permite ler dados do fluxo e mover o cursor de posição
 		if err != nil {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
-		defer obj.Close()
+		defer obj.Close() // fecha o objeto no Garage ao final e libera a conexão
 
 		info, err := obj.Stat()
 		if err != nil {
@@ -89,6 +92,8 @@ func StreamSong(db *gorm.DB) http.HandlerFunc {
 		// minio.Object implementa io.ReadSeeker: o ServeContent faz Seek até o
 		// início do Range e lê do Garage em streaming, sem carregar o arquivo na RAM
 		http.ServeContent(out, r, key, info.LastModified, obj)
+		// o fluxo é: ServeContent chama seek e read no obj, o minio-go traduz cada read em uma requisição HTTP Range pro Garage,
+		// o Garage responde com os bytes daquele trecho e o minio-go entrega os bytes pro ServeContent, que escreve no ResponseWriter
 	}
 }
 

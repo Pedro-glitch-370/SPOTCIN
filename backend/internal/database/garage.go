@@ -8,9 +8,10 @@ import (
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
-var GarageClient *minio.Client
-var GarageBucket string
+var GarageClient *minio.Client // cria um cliente do minio apontando pro endpoint do Garage
+var GarageBucket string // bucket é tipo uma pasta raiz (nesse caso, pros áudios)
 
+// abre a conexão com o Garage e garante o bucket
 func OpenGarage() error {
 	endpoint := os.Getenv("GARAGE_ENDPOINT")
 	if endpoint == "" {
@@ -27,7 +28,7 @@ func OpenGarage() error {
 
 	client, err := minio.New(endpoint, &minio.Options{
 		Creds:  credentials.NewStaticV4(accessKey, secretKey, ""),
-		Secure: false,
+		Secure: false, // já que o tráfego não sai do Docker
 		Region: "garage",
 	})
 	if err != nil {

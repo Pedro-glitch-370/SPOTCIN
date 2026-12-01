@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// abre a conexão com o PostgreSQL (se tiver setado. se não, abre SQLite) e roda o AutoMigrate.
+// abre a conexão com o PostgreSQL e faz o AutoMigrate
 func Open() (*gorm.DB, error) {
 	var (
 		db  *gorm.DB
@@ -26,7 +26,9 @@ func Open() (*gorm.DB, error) {
 		return nil, errors.New("DATABASE_URL não definida")
 	}
 
-	if err := db.AutoMigrate(&models.Song{}, &models.User{}); err != nil {
+	if err := WithAdvisoryLock(db, 1001, func() error {
+		return db.AutoMigrate(&models.Song{})
+	}); err != nil {
 		return nil, err
 	}
 

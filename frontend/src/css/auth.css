@@ -1,23 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap');
+
 .auth-wrapper {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;        
+  justify-content: flex-start; 
   min-height: 100vh;
-  padding: 20px;
+  padding: 0;                  
+
+  background-image: url('../assets/Backgound-login.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #111;
+  gap: 120px
 }
+
 .auth-card {
   width: 100%;
-  max-width: 400px;
-  background: #181818;
-  border: 1px solid #333;
-  border-radius: 12px;
-  padding: 32px;
+  max-width: 42%;
+  min-height: 100vh;           
+  background: #18181879;
+  border-radius: 0 40px 40px 0;
+  border-right: solid 2px rgba(63, 63, 63, 0.212);
+  padding: 40px 32px;
+
+  backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  justify-content: center;  
+  align-items: center;   
+  gap: 48px;
+
 }
-.auth-card h1 { margin: 0; font-size: 24px; }
+.auth-card h1 { 
+margin-top: 2px;
+font-size: 32px; 
+text-align: center;
+font-family: 'Poppins', sans-serif;
+font-weight: lighter;
+
+}
 .auth-card label {
+  width: 80%;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -28,19 +52,29 @@
   width: 100%;
   padding: 10px 12px;
   border: 1px solid #333;
-  border-radius: 8px;
+  border-radius: 20px;
   background: #111;
   color: #eee;
   font-size: 14px;
 }
 .auth-card button[type="submit"] {
-  background: #3b82f6;
+  background: #6B0000;
   color: white;
   border: 0;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 20px;
   font-weight: 600;
   cursor: pointer;
+  width: 30%;
+  font-family: "poppins", sans-serif;
+  font-weight: 200;
+  transition: 0.2s;
+}
+
+.auth-card button[type="submit"]:hover {
+  transform: scale(1.03);
+  transition: 0.2s;
+  background: #e03939;
 }
 .auth-card button[type="submit"]:disabled { opacity: 0.5; }
 .auth-card .link {
@@ -50,4 +84,58 @@
   cursor: pointer;
   font-size: 13px;
   padding: 0;
+}
+
+.logo-card{
+  width: 60px;
+  height: auto;
+}
+
+.tittle{
+  text-align: center;
+}
+
+p{font-family: "poppins", sans-serif; margin-top: 30px;}
+
+
+.auth-welcome {
+  flex: 1;                      /* Ocupa todo o espaço restante à direita do painel */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;      /* Centraliza o texto verticalmente na tela */
+  align-items: flex-start;      /* Alinha o texto à esquerda (ou use center para centralizar) */
+  padding: 0 8%;                /* Dá um respiro elegante nas laterais */
+  color: #ffffff;
+  font-family: 'Poppins', sans-serif;
+}
+
+.auth-welcome h2 {
+  font-size: 80px;
+  font-weight: 700;
+  line-height: 1.15;
+  max-width: 520px;
+  margin: 0 0 16px 0;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75); /* Garante leitura sobre a imagem */
+}
+
+.auth-welcome p {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: #aaaaaa;
+  max-width: 440px;
+  margin: 0;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+
+/* Esconde a mensagem lateral em telas pequenas (celulares) */
+@media (max-width: 768px) {
+  .auth-welcome {
+    display: none;
+  }
+
+  .auth-card {
+    max-width: 100%;
+    border-radius: 0;
+  }
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, setToken } from "../services/api";
 import { ApiError } from "../types/song";
+import logo from "../assets/Cin.png";
 
 interface Props {
   onAuth: () => void;
@@ -35,36 +36,35 @@ export function AuthForm({ onAuth }: Props) {
   return (
     <div className="auth-wrapper">
       <form className="auth-card" onSubmit={submit}>
-        <h1>{mode === "login" ? "Entrar" : "Criar conta"}</h1>
-        <p className="muted">SPOTCIN</p>
+
+        <div className="tittle">
+          <img src={logo} alt="Logo do Cin" className="logo-card"/>
+          <h1>{mode === "login" ? "Entrar" : "Criar conta"}</h1>
+        </div>
 
         <label>
-          E-mail
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
             autoFocus
+            placeholder="E-mail"
           />
         </label>
 
         <label>
-          Senha
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
             minLength={6}
+            placeholder="Senha"
           />
         </label>
 
         {error && <div className="error">{error}</div>}
-
-        <button type="submit" disabled={loading}>
-          {loading ? "…" : mode === "login" ? "Entrar" : "Cadastrar"}
-        </button>
 
         <button
           type="button"
@@ -76,7 +76,22 @@ export function AuthForm({ onAuth }: Props) {
         >
           {mode === "login" ? "Não tem conta? Cadastre-se" : "Já tem conta? Entrar"}
         </button>
+
+        <button type="submit" disabled={loading}>
+              {loading ? "…" : mode === "login" ? "Entrar" : "Cadastrar"}
+        </button>
+
+
+
+
       </form>
+      <div className="auth-welcome">
+        <h2>Bem vindo ao <span style={{color : '#e03939'}}>SpotCIN</span></h2>
+        <p>
+          Descubra novos artistas, crie suas playlists e aumente o som onde estiver.
+        </p>
+      </div>
+      
     </div>
   );
 }
