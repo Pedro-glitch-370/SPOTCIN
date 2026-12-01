@@ -6,19 +6,27 @@ services:
     ports:
       - "3000:80"
     depends_on:
-      - backend
+      - nginx-lb
     environment:
       - CHOKIDAR_USEPOLLING=true
+
+  nginx-lb:
+    image: nginx:1.27-alpine
+    configs:
+      - source: nginx_default_conf
+        target: /etc/nginx/conf.d/default.conf
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
 
   backend:
     build:
       context: ../backend
-    ports:
-      - "8080:8080"
     env_file:
       - ../backend/.env
     volumes:
-      - ../backend/devseed:/app/devseed:ro   # :ro significa somente leitura
+      - ../backend/devseed:/app/devseed:ro
     depends_on:
       - postgres
       - redis
@@ -69,3 +77,7 @@ volumes:
   redisdata:
   garagedata:
   garagemeta:
+
+configs:
+  nginx_default_conf:
+    file: ./lb/default.conf

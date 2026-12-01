@@ -5,16 +5,17 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/minio/minio-go/v7"
 
 	"SPOTCIN/backend/internal/database"
 )
 
+// Esse service é a ponte entre o disco local e o garage
+
 // SeedGarage sobe pro bucket os arquivos de AudioDir que ainda não existem
 func SeedGarage(ctx context.Context) error {
-	entries, err := os.ReadDir(AudioDir)
+	entries, err := os.ReadDir(AudioDir) // lista os arquivos do AudioDir
 	if err != nil {
 		return err
 	}
@@ -28,16 +29,17 @@ func SeedGarage(ctx context.Context) error {
 		abs := filepath.Join(AudioDir, key)
 
 		if _, err := database.GarageClient.StatObject(ctx, database.GarageBucket, key, minio.StatObjectOptions{}); err == nil {
-			skipped++
+			skipped++ // se ele já existe, pula
 			continue
 		}
 
-		mime, err := detectAudioType(abs)
+		mime, err := detectAudioType(abs) // se não existe, detecta o mimetype
 		if err != nil {
 			slog.Warn("seed: tipo desconhecido", "file", key, "err", err)
 			continue
 		}
-
+		
+		// se não existe, faz o upload com ContentType correto
 		_, err = database.GarageClient.FPutObject(ctx, database.GarageBucket, key, abs, minio.PutObjectOptions{
 			ContentType: mime,
 		})
@@ -51,6 +53,3 @@ func SeedGarage(ctx context.Context) error {
 	slog.Info("seed_garage", "uploaded", uploaded, "skipped", skipped, "bucket", database.GarageBucket)
 	return nil
 }
-
-// helper pra não depender de strings
-var _ = strings.HasPrefix
