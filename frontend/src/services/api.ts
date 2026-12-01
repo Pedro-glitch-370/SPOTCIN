@@ -1,4 +1,5 @@
 import { ApiError, type HealthReady, type Playback, type Song } from "../types/song";
+import Cin from "../assets/Cin.png";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
@@ -74,6 +75,8 @@ export const api = {
   listSongs: () => request<Song[]>("/api/songs"),
   getSong: (id: string) => request<Song>(`/api/songs/${id}`),
   streamUrl: (id: string) => `${BASE_URL}/api/stream/${id}`,
+  // capa da faixa, ou a logo do CIn quando não houver
+  coverUrl: (song: Song) => (song.image_url ? `${BASE_URL}${song.image_url}` : Cin),
 
   // pede 1 byte da faixa para descobrir por que o <audio> falhou
   probeStream: async (id: string): Promise<number | "network"> => {

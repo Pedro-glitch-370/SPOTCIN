@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
+import { fmt } from "../utils/format";
 import { ApiError, type Song } from "../types/song";
 
 interface Props {
@@ -51,9 +52,10 @@ export function SongList({ selectedId, onSelect, onLoaded }: Props) {
           className={`song-card ${s.id === selectedId ? "selected" : ""}`}
           onClick={() => onSelect(s)}
         >
+          <img className="song-cover" src={api.coverUrl(s)} alt="" loading="lazy" />
           <div className="song-title">{s.title}</div>
           <div className="song-meta">
-            {Math.floor(s.duration)}s
+            {fmt(s.duration)}
           </div>
         </div>
       ))}

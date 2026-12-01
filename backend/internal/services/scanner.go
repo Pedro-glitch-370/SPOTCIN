@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,16 +20,37 @@ import (
 // AudioDir é o diretório local de áudio (que é temporário, vamos tirar depois).
 var AudioDir string
 
+// CoverDir guarda as capas, com o mesmo nome do áudio (ex: "Sky Tower.jpg")
+var CoverDir string
+
 func init() {
-	dir := os.Getenv("AUDIO_DIR")
+	AudioDir = absDir("AUDIO_DIR", "devseed/audio")
+	CoverDir = absDir("COVER_DIR", "devseed/covers")
+}
+
+func absDir(env, def string) string {
+	dir := os.Getenv(env)
 	if dir == "" {
-		dir = "devseed/audio"
+		dir = def
 	}
 	abs, err := filepath.Abs(dir)
 	if err != nil {
-		log.Fatalf("resolvendo AUDIO_DIR: %v", err)
+		log.Fatalf("resolvendo %s: %v", env, err)
 	}
-	AudioDir = abs
+	return abs
+}
+
+var coverExts = []string{".jpg", ".jpeg", ".png", ".webp", ".svg"}
+
+// coverURL devolve a URL da capa da faixa, ou "" se não houver
+func coverURL(audioName string) string {
+	base := strings.TrimSuffix(audioName, filepath.Ext(audioName))
+	for _, ext := range coverExts {
+		if _, err := os.Stat(filepath.Join(CoverDir, base+ext)); err == nil {
+			return "/api/covers/" + url.PathEscape(base+ext)
+		}
+	}
+	return ""
 }
 
 // Sincroniza AudioDir com o DB: insere novos, atualiza
@@ -82,6 +104,8 @@ func syncSong(db *gorm.DB, entry os.DirEntry) error {
 		duration = 0
 	}
 
+	image := coverURL(relPath)
+
 	var existing models.Song
 	err = db.Where("path = ?", relPath).First(&existing).Error
 
@@ -91,6 +115,7 @@ func syncSong(db *gorm.DB, entry os.DirEntry) error {
 			ID:       uuid.NewString(),
 			Path:     relPath,
 			Title:    humanizeName(relPath),
+			ImageURL: image,
 			Size:     info.Size(),
 			ModTime:  info.ModTime(),
 			MimeType: mime,
@@ -106,6 +131,12 @@ func syncSong(db *gorm.DB, entry os.DirEntry) error {
 		existing.ModTime = info.ModTime()
 		existing.MimeType = mime
 		existing.Duration = duration
+		existing.ImageURL = image
+		return db.Save(&existing).Error
+
+	case existing.ImageURL != image:
+		// capa adicionada ou removida
+		existing.ImageURL = image
 		return db.Save(&existing).Error
 
 	default:

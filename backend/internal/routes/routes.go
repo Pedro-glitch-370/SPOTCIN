@@ -22,6 +22,7 @@ func Setup(db *gorm.DB) http.Handler {
 	mux.HandleFunc("GET /api/songs", handlers.ListSongs(db))
 	mux.HandleFunc("GET /api/songs/{id}", handlers.GetSong(db))
 	mux.HandleFunc("GET /api/stream/{id}", handlers.StreamSong(db))
+	mux.HandleFunc("GET /api/covers/{file}", handlers.GetCover)
 	mux.Handle("GET /api/playback/{id}", middleware.Auth(http.HandlerFunc(handlers.GetPlayback(db))))
 	mux.Handle("PUT /api/playback/{id}", middleware.Auth(http.HandlerFunc(handlers.PutPlayback(db))))
 

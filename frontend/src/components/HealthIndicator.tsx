@@ -32,17 +32,18 @@ export function HealthIndicator() {
     };
   }, []);
 
-  const ok = health?.status === "ok";
+  // tudo certo (ou ainda verificando): não mostra nada
+  if (!offline && (!health || health.status === "ok")) return null;
 
   return (
-    <div className={`health ${ok ? "ok" : "bad"}`}>
+    <div className="health bad" role="status">
       <div className="health-main">
         <span className="dot" />
         <span className="health-text">
-          {offline ? "Backend Offline" : ok ? "Sistema Ok" : "Sistema Degradado"}
+          {offline ? "Servidor fora do ar" : "Alguns serviços estão instáveis"}
         </span>
       </div>
-      {health?.checks && !ok && (
+      {health?.checks && (
         <ul className="checks">
           {Object.entries(health.checks).map(([k, v]) => (
             <li key={k}>

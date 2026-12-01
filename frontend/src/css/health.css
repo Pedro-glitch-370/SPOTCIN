@@ -20,7 +20,10 @@
   flex-shrink: 0;
 }
 .health.ok .dot { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
-.health.bad .dot { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+.health.bad .dot { background: #ef4444; box-shadow: 0 0 6px #ef4444; animation: health-pulse 1.6s ease-in-out infinite; }
+.health.bad { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.08); }
+@keyframes health-pulse { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .health.bad .dot { animation: none; } }
 .health-text {
   font-weight: 600;
   letter-spacing: 0.2px;

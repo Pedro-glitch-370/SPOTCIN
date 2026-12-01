@@ -3,6 +3,8 @@ import type { Song } from "../types/song";
 import { api, getToken } from "../services/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cin from "../assets/Cin.png";
+import { fmt } from "../utils/format";
+import { NextIcon, NoteIcon, PauseIcon, PlayIcon, PrevIcon } from "./Icons";
 
 interface Props {
   song: Song | null;
@@ -60,13 +62,6 @@ const FAILURE_TEXT: Record<Failure, { title: string; desc: string }> = {
 
 const AUTO_RETRY_ON_ONLINE: Failure[] = ["offline", "server_down", "network"];
 const AUTO_RETRY_POLL_MS = 5_000;
-
-function fmt(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) return "0:00";
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
-}
 
 export function Player({ song, onClose, autoPlay = false, onPrev, onNext }: Props) {
   const [resumeMsg, setResumeMsg] = useState<string | null>(null);
@@ -219,7 +214,15 @@ export function Player({ song, onClose, autoPlay = false, onPrev, onNext }: Prop
   }, [save]);
 
   if (!song) {
-    return <div className="player-empty">Selecione uma faixa para começar.</div>;
+    return (
+      <div className="player-empty">
+        <div className="player-empty-icon" aria-hidden="true">
+          <NoteIcon size={28} />
+        </div>
+        <strong>Nada tocando agora</strong>
+        <span>Escolha uma faixa no catálogo para começar a ouvir.</span>
+      </div>
+    );
   }
 
   const bufferPct = duration > 0 ? (buffered / duration) * 100 : 0;
@@ -230,9 +233,14 @@ export function Player({ song, onClose, autoPlay = false, onPrev, onNext }: Prop
         <button className="close-btn" onClick={onClose} aria-label="Fechar player">
           ✕
         </button>
-        <h2>{song.title}</h2>
-        <div className="muted">
-          {song.mime_type}
+        <div className="player-header">
+          <img className="player-cover" src={api.coverUrl(song)} alt="" />
+          <div>
+            <h2>{song.title}</h2>
+            <div className="muted">
+              {song.mime_type}
+            </div>
+          </div>
         </div>
 
         {error && (
@@ -307,10 +315,15 @@ export function Player({ song, onClose, autoPlay = false, onPrev, onNext }: Prop
             aria-label="Faixa anterior"
             title="Faixa anterior"
           >
-            ⏮
+            <PrevIcon />
           </button>
-          <button className="play-btn" onClick={playing ? userPause : userPlay}>
-            {playing ? "Pausar" : "Reproduzir"}
+          <button
+            className="play-btn"
+            onClick={playing ? userPause : userPlay}
+            aria-label={playing ? "Pausar" : "Reproduzir"}
+            title={playing ? "Pausar" : "Reproduzir"}
+          >
+            {playing ? <PauseIcon size={26} /> : <PlayIcon size={26} />}
           </button>
           <button
             className="skip-btn"
@@ -319,7 +332,7 @@ export function Player({ song, onClose, autoPlay = false, onPrev, onNext }: Prop
             aria-label="Próxima faixa"
             title="Próxima faixa"
           >
-            ⏭
+            <NextIcon />
           </button>
         </div>
       </div>
